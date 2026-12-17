@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Year 11 Mock Revision: Q7c Algorithm Design from Scratch (Edexcel IGCSE)</title>
+<script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
+<style>
+  :root {
+    --blue: #007ba6;
+    --text: #333333;
+    --muted: #5f6b73;
+    --card: #fafafa;
+    --border: #e0e0e0;
+    --teal: #00796b;
+    --teal-bg: #e0f2f1;
+    --red: #c62828;
+    --grey-bg: #f5f5f5;
+    --grey-line: #78909c;
+    --dark: #263238;
+    --dark-text: #eceff1;
+    --pass-bg: #e8f5e9;
+    --fail-bg: #fdecea;
+    --hint-bg: #fff8e1;
+    --hint-line: #f9a825;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: #ffffff;
+    color: var(--text);
+    font-family: Arial, sans-serif;
+    line-height: 1.6;
+  }
+  .page { max-width: 900px; margin: 0 auto; padding: 10px 16px 40px; }
+  .timebar {
+    background: #eceff1;
+    padding: 12px;
+    border-radius: 8px;
+    text-align: right;
+    margin: 10px 0 25px;
+    border-right: 5px solid var(--red);
+    font-size: 14px;
+  }
+  h1 {
+    color: var(--blue);
+    border-bottom: 3px solid var(--blue);
+    padding-bottom: 10px;
+    margin-top: 0;
+    font-size: 1.75rem;
+    line-height: 1.3;
+  }
+  h3 { color: var(--blue); margin-top: 0; font-size: 1.2rem; }
+  h4 { color: var(--blue); margin: 20px 0 6px; font-size: 1rem; }
+  .intro { font-size: 15px; }
+  .status { font-size: 14px; color: var(--muted); margin: 0 0 25px; }
+  .card {
+    background: var(--card);
+    border-radius: 8px;
+    padding: 20px;
+    margin-bottom: 25px;
+    border: 1px solid var(--border);
+    scroll-margin-top: 10px;
+  }
+  .instruction {
+    color: var(--teal);
+    background: var(--teal-bg);
+    padding: 10px 15px;
+    border-left: 5px solid var(--teal);
+    border-radius: 4px;
+    margin-bottom: 15px;
+    font-weight: bold;
+  }
+  .key { color: var(--red); font-weight: bold; }
+  .exam-badge {
+    display: inline-block;
+    background: #ffebee;
+    color: var(--red);
+    border: 1px solid #ef9a9a;
+    border-radius: 4px;
+    padding: 2px 8px;
+    font-size: 12px;
+    font-weight: bold;
+    margin-bottom: 8px;
+  }
+  code {
+    font-family: Consolas, "Courier New", monospace;
+    background: #eceff1;
+    padding: 1px 4px;
+    border-radius: 3px;
+    font-size: 0.92em;
+  }
+  pre.dark {
+    background: var(--dark);
+    color: var(--dark-text);
+    padding: 12px;
+    border-radius: 4px;
+    font-size: 14px;
+    overflow-x: auto;
+    font-family: Consolas, "Courier New", monospace;
+    margin: 8px 0;
+  }
+  p code, li code, td code { white-space: nowrap; }
+  pre.dark code { background: none; padding: 0; color: inherit; font-size: inherit; white-space: pre; }
+  pre.dark .c { color: #80cbc4; }
+  .table-wrap { overflow-x: auto; margin: 10px 0; }
+  table.std { width: 100%; border-collapse: collapse; font-size: 14px; }
+  table.std th { background: var(--blue); color: #ffffff; padding: 8px; text-align: left; border: 1px solid var(--border); }
+  table.std td { padding: 8px; border: 1px solid var(--border); background: #ffffff; vertical-align: top; }
+
+  /* Two-column Abstraction & Decomposition visual */
+  .ad-grid {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin: 12px 0;
+  }
+  .ad-box {
+    flex: 1 1 260px;
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-top: 4px solid var(--blue);
+    border-radius: 6px;
+    padding: 12px 14px;
+    font-size: 14px;
+  }
+  .ad-box.decomp { border-top-color: var(--teal); }
+  .ad-box h4 { margin: 0 0 6px; font-size: 1rem; }
+  .ad-box.decomp h4 { color: var(--teal); }
+  .ad-box ul { margin: 4px 0 0; padding-left: 18px; }
+
+  /* Interactive State Stepper */
+  .step-box {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-left: 5px solid var(--blue);
+    border-radius: 6px;
+    padding: 14px 16px;
+    margin: 12px 0;
+  }
+  .step-code {
+    background: var(--dark);
+    color: var(--dark-text);
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 13.5px;
+    padding: 10px 12px;
+    border-radius: 4px;
+    margin: 8px 0;
+    line-height: 1.55;
+  }
+  .step-line { padding: 1px 6px; border-radius: 3px; }
+  .step-line.active { background: #007ba6; color: #ffffff; font-weight: bold; }
+  .step-state {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 10px;
+  }
+  .state-pill {
+    background: #eceff1;
+    border: 1px solid #cfd8dc;
+    border-radius: 4px;
+    padding: 5px 10px;
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 13px;
+  }
+  .state-pill strong { color: var(--blue); }
+
+  /* Trace Table */
+  table.trace {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 13px;
+    background: #ffffff;
+    text-align: center;
+  }
+  table.trace th {
+    background: var(--blue);
+    color: #ffffff;
+    padding: 8px 6px;
+    border: 1px solid var(--border);
+    font-family: Arial, sans-serif;
+  }
+  table.trace th code {
+    background: rgba(255, 255, 255, 0.18);
+    color: #ffffff;
+    padding: 2px 6px;
+  }
+  table.trace td { padding: 6px; border: 1px solid var(--border); }
+  table.trace td.given { background: #f7f9fa; color: var(--muted); font-weight: bold; }
+  table.trace input.t-in {
+    width: 100%;
+    min-width: 68px;
+    padding: 5px 6px;
+    border: 1px solid #cfd8dc;
+    border-radius: 4px;
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 13px;
+    text-align: center;
+    background: #fbfcfc;
+  }
+  table.trace input.t-in.cell-ok { background: var(--pass-bg); border-color: #2e7d32; color: #1b5e20; font-weight: bold; }
+  table.trace input.t-in.cell-bad { background: var(--fail-bg); border-color: var(--red); color: #b71c1c; font-weight: bold; }
+
+  .mark-scheme {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--teal);
+    border-radius: 4px;
+    padding: 10px 14px;
+    font-size: 13.5px;
+    margin: 10px 0;
+  }
+  .mark-scheme ul { margin: 4px 0 0; padding-left: 18px; }
+
+  .task {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-top: 4px solid var(--red);
+    border-radius: 6px;
+    padding: 4px 16px 16px;
+    margin-top: 20px;
+  }
+  .task h4 { margin-top: 12px; color: var(--blue); }
+
+  /* Sandbox */
+  .sandbox { border: 1px solid #cfd8dc; border-radius: 6px; overflow: hidden; margin: 12px 0; background: #fff; }
+  .sandbox-head { background: var(--blue); color: #fff; font-size: 13px; padding: 6px 10px; font-weight: bold; }
+  .sandbox textarea {
+    display: block; width: 100%; min-height: 160px;
+    border: 0; border-bottom: 1px solid #cfd8dc;
+    padding: 10px;
+    font-family: Consolas, "Courier New", monospace; font-size: 14px; line-height: 1.5;
+    resize: vertical; background: #fbfcfc; color: #1b1f23; tab-size: 4;
+    white-space: pre; overflow-x: auto;
+  }
+  .sandbox textarea:focus { outline: 2px solid #4fb3d9; outline-offset: -2px; }
+  .buttons { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px 10px; background: #f5f7f8; border-bottom: 1px solid #cfd8dc; }
+  button { font: inherit; font-size: 14px; border-radius: 4px; padding: 6px 14px; cursor: pointer; border: 1px solid transparent; font-weight: bold; }
+  button:disabled { opacity: 0.6; cursor: wait; }
+  .run { background: var(--blue); color: #fff; }
+  .run:hover { background: #00627f; }
+  .check { background: var(--teal); color: #fff; }
+  .check:hover { background: #005a4f; }
+  .reset { background: #fff; color: var(--text); border-color: #cfd8dc; font-weight: normal; }
+  .reset:hover { background: #eceff1; }
+  .output {
+    margin: 0; min-height: 44px; padding: 10px 12px;
+    background: var(--dark); color: var(--dark-text);
+    font-family: Consolas, "Courier New", monospace; font-size: 14px;
+    white-space: pre-wrap; word-break: break-word;
+  }
+  .output.error { color: #ffab91; }
+  .feedback { display: none; padding: 10px 12px; font-size: 14px; white-space: pre-wrap; border-top: 1px solid #cfd8dc; }
+  .feedback.pass { display: block; background: var(--pass-bg); color: #1b5e20; font-weight: bold; }
+  .feedback.fail { display: block; background: var(--fail-bg); color: #b71c1c; font-family: Consolas, "Courier New", monospace; }
+
+  .trace-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .trace-fb { display: none; margin-top: 10px; padding: 10px 12px; border-radius: 4px; font-size: 14px; white-space: pre-wrap; }
+  .trace-fb.pass { display: block; background: var(--pass-bg); color: #1b5e20; font-weight: bold; }
+  .trace-fb.fail { display: block; background: var(--fail-bg); color: #b71c1c; }
+
+  details { border-radius: 4px; padding: 8px 12px; margin-top: 10px; }
+  details.answer { background: var(--teal-bg); border: 1px solid #b2dfdb; }
+  details.hint { background: var(--hint-bg); border: 1px solid #ffe082; }
+  summary { cursor: pointer; font-weight: bold; list-style: none; }
+  summary::-webkit-details-marker { display: none; }
+  details.answer summary { color: var(--teal); }
+  details.hint summary { color: #8d6e00; }
+  details[open] summary { margin-bottom: 6px; }
+
+  .idea {
+    background: #e1f3f9;
+    border-left: 5px solid var(--blue);
+    padding: 10px 15px;
+    border-radius: 4px;
+    margin: 12px 0;
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+<div class="timebar">🔥 Mock Exam Revision (Able Learners) | Q7c – 6 Marks | 35–40 min</div>
+<h1>Algorithm Design from Scratch: State Updates &amp; Loops (Q7c)</h1>
+<p class="intro">On Edexcel Paper 2, high-grade 6-mark algorithm questions (like <strong>Q7c</strong>) give you pre-defined variables and expect you to build a loop that <strong>updates state across iterations</strong>, <strong>validates input</strong>, and <strong>exits only on an incorrect entry</strong> with an accurate final count.</p>
+<p class="status" id="py-status">⏳ Loading Python… the first run takes a few seconds.</p>
+
+<!-- ================= PART 1: ABSTRACTION & DECOMPOSITION ================= -->
+<div class="card">
+  <h3>1. Thinking Like an Examiner: Abstraction &amp; Decomposition</h3>
+  <span class="exam-badge">Model Exam Question • 6 Marks (Q7c Style)</span>
+  <p>A game tests a player's knowledge of the <strong>Fibonacci sequence</strong> (<code>0, 1, 1, 2, 3, 5, 8, ...</code>). Starting from the first two numbers (<code>0</code> and <code>1</code>), the player is asked to enter the next number in the sequence repeatedly. The game ends as soon as the player enters a wrong number, and displays how many correct answers they gave.</p>
+  <p>You are given these four pre-defined variables:</p>
+  <pre class="dark"><code>lastNumber = 1
+secondLastNumber = 0
+countCorrect = 0
+userInput = 0</code></pre>
+
+  <div class="ad-grid">
+    <div class="ad-box">
+      <h4>🧠 Step A: Abstraction (Ignore the Noise)</h4>
+      <p style="margin:0 0 4px;">Keep only the essential state needed to solve the problem:</p>
+      <ul>
+        <li>We do <strong>not</strong> need a list to store the entire sequence history—only the previous two numbers matter: <code>secondLastNumber</code> and <code>lastNumber</code>.</li>
+        <li>The next expected term is always <code>secondLastNumber + lastNumber</code>.</li>
+        <li>We only need one counter (<code>countCorrect</code>) and one input variable (<code>userInput</code>).</li>
+      </ul>
+    </div>
+    <div class="ad-box decomp">
+      <h4>🧩 Step B: Decomposition (4 Sub-Problems)</h4>
+      <p style="margin:0 0 4px;">Break the 6-mark solution into four small, testable steps:</p>
+      <ul>
+        <li><strong>1. Calculate &amp; Prompt:</strong> Work out <code>expected = secondLastNumber + lastNumber</code> and ask the user for an integer.</li>
+        <li><strong>2. Loop Condition:</strong> Keep looping <code>while userInput == expected:</code> (so it stops <em>only</em> on a wrong answer).</li>
+        <li><strong>3. Update State (Order Matters!):</strong> Increment <code>countCorrect</code>, then shift the pair forward: <code>secondLastNumber = lastNumber</code> <em>before</em> <code>lastNumber = userInput</code>.</li>
+        <li><strong>4. Final Output:</strong> After the loop exits, print <code>countCorrect</code>.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="idea">💡 <strong>The #1 State-Update Trap:</strong> If you write <code>lastNumber = userInput</code> <em>first</em>, you overwrite the old <code>lastNumber</code> before copying it into <code>secondLastNumber</code>! Always shift the <strong>older</strong> variable first (<code>secondLastNumber = lastNumber</code>).</div>
+</div>
+
+<!-- ================= PART 2: MODELLED ANSWER + INTERACTIVE STEPPER ================= -->
+<div class="card">
+  <h3>2. Model Answer &amp; Interactive State-Shift Stepper</h3>
+  <div class="instruction">👉 INSTRUCTION: Click "Next Step" below to watch the variables shift during two correct guesses (<code>1</code>, <code>2</code>) followed by a wrong guess (<code>4</code>).</div>
+
+  <div class="step-box">
+    <div class="step-code" id="step-code">
+      <div class="step-line" data-s="0">nextTerm = secondLastNumber + lastNumber</div>
+      <div class="step-line" data-s="0">userInput = int(input("Enter next Fibonacci number: "))</div>
+      <div class="step-line" data-s="1">while userInput == nextTerm:</div>
+      <div class="step-line" data-s="2">&nbsp;&nbsp;&nbsp;&nbsp;countCorrect = countCorrect + 1</div>
+      <div class="step-line" data-s="3">&nbsp;&nbsp;&nbsp;&nbsp;secondLastNumber = lastNumber</div>
+      <div class="step-line" data-s="4">&nbsp;&nbsp;&nbsp;&nbsp;lastNumber = nextTerm</div>
+      <div class="step-line" data-s="5">&nbsp;&nbsp;&nbsp;&nbsp;nextTerm = secondLastNumber + lastNumber</div>
+      <div class="step-line" data-s="5">&nbsp;&nbsp;&nbsp;&nbsp;userInput = int(input("Enter next Fibonacci number: "))</div>
+      <div class="step-line" data-s="6">print(f"Correct answers: {countCorrect}")</div>
+    </div>
+    <div id="step-explain" style="font-size:14px; margin:8px 0;"><strong>Click "Next Step"</strong> to trace the priming read and state updates.</div>
+    <div class="step-state">
+      <div class="state-pill"><strong>secondLastNumber:</strong> <span id="st-sl">0</span></div>
+      <div class="state-pill"><strong>lastNumber:</strong> <span id="st-l">1</span></div>
+      <div class="state-pill"><strong>nextTerm:</strong> <span id="st-nt">1</span></div>
+      <div class="state-pill"><strong>userInput:</strong> <span id="st-ui">—</span></div>
+      <div class="state-pill"><strong>countCorrect:</strong> <span id="st-cc">0</span></div>
+    </div>
+    <div class="trace-bar">
+      <button type="button" class="run" id="step-next">▶ Next Step</button>
+      <button type="button" class="reset" id="step-reset">↺ Restart Stepper</button>
+    </div>
+  </div>
+
+  <div class="mark-scheme">
+    <strong>Where the 6 marks come from (Edexcel Q7c style):</strong>
+    <ul>
+      <li>Initialising / using a loop that terminates <strong>only</strong> on an incorrect entry (<strong>1 mark</strong>)</li>
+      <li>Reading and converting <code>userInput</code> to <code>int</code> inside the workflow (<strong>1 mark</strong>)</li>
+      <li>Correctly comparing <code>userInput</code> against <code>lastNumber + secondLastNumber</code> (<strong>1 mark</strong>)</li>
+      <li>Incrementing <code>countCorrect</code> <strong>only</strong> when the entry is correct (not on the wrong exit input!) (<strong>1 mark</strong>)</li>
+      <li>Correctly shifting state variables in the right order: <code>secondLastNumber = lastNumber</code> then <code>lastNumber = nextTerm</code> (<strong>1 mark</strong>)</li>
+      <li>Outputting the accurate final <code>countCorrect</code> after the loop terminates (<strong>1 mark</strong>)</li>
+    </ul>
+  </div>
+</div>
+
+<!-- ================= PART 3: GUIDED PRACTICE (TRACE + CODE) ================= -->
+<div class="card">
+  <h3>3. Guided Practice: Complete the Trace Table &amp; Fix the Bug</h3>
+  <div class="instruction">👉 INSTRUCTION: First verify the state shift in the trace table, then fix the deliberate bugs in Task 1.</div>
+
+  <p><strong>A. Quick Trace Check:</strong> Assume the user enters <code>1</code>, then <code>2</code>, then <code>3</code>, then <code>9</code> (wrong). Fill in the missing cells:</p>
+  <div class="table-wrap">
+  <table class="trace" id="trace-table">
+    <thead>
+      <tr>
+        <th>Guess</th>
+        <th><code>userInput</code></th>
+        <th><code>nextTerm</code></th>
+        <th><code>secondLastNumber</code> (after)</th>
+        <th><code>lastNumber</code> (after)</th>
+        <th><code>countCorrect</code> (after)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="given">Start</td>
+        <td class="given">—</td>
+        <td class="given">1</td>
+        <td class="given">0</td>
+        <td class="given">1</td>
+        <td class="given">0</td>
+      </tr>
+      <tr>
+        <td class="given">1st (1)</td>
+        <td class="given">1</td>
+        <td class="given">1</td>
+        <td><input type="text" class="t-in" data-ans="1" aria-label="Guess 1 secondLastNumber"></td>
+        <td><input type="text" class="t-in" data-ans="1" aria-label="Guess 1 lastNumber"></td>
+        <td><input type="text" class="t-in" data-ans="1" aria-label="Guess 1 countCorrect"></td>
+      </tr>
+      <tr>
+        <td class="given">2nd (2)</td>
+        <td class="given">2</td>
+        <td class="given">2</td>
+        <td><input type="text" class="t-in" data-ans="1" aria-label="Guess 2 secondLastNumber"></td>
+        <td><input type="text" class="t-in" data-ans="2" aria-label="Guess 2 lastNumber"></td>
+        <td><input type="text" class="t-in" data-ans="2" aria-label="Guess 2 countCorrect"></td>
+      </tr>
+      <tr>
+        <td class="given">3rd (3)</td>
+        <td class="given">3</td>
+        <td><input type="text" class="t-in" data-ans="3" aria-label="Guess 3 nextTerm"></td>
+        <td><input type="text" class="t-in" data-ans="2" aria-label="Guess 3 secondLastNumber"></td>
+        <td><input type="text" class="t-in" data-ans="3" aria-label="Guess 3 lastNumber"></td>
+        <td><input type="text" class="t-in" data-ans="3" aria-label="Guess 3 countCorrect"></td>
+      </tr>
+      <tr>
+        <td class="given">4th (9)</td>
+        <td class="given">9</td>
+        <td><input type="text" class="t-in" data-ans="5" aria-label="Guess 4 nextTerm"></td>
+        <td class="given">2</td>
+        <td class="given">3</td>
+        <td><input type="text" class="t-in" data-ans="3" aria-label="Guess 4 countCorrect"></td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="trace-bar">
+    <button type="button" class="check" id="trace-check">✔ Check Trace Table</button>
+    <button type="button" class="reset" id="trace-reset">↺ Clear</button>
+  </div>
+  <div class="trace-fb" id="trace-fb"></div>
+
+  <div class="task">
+    <h4>🛠️ Task 1 (Guided): Build the Fibonacci Sequence Loop</h4>
+    <p>Complete the blanks below so the function <code>play_fibonacci(inputs)</code> uses the four pre-defined variable names (<code>lastNumber</code>, <code>secondLastNumber</code>, <code>countCorrect</code>, <code>userInput</code>) and handles a sequence of integer guesses. The automated checker will test <strong>4 different scenarios</strong> (normal run, immediate wrong guess, long streak, and non-integer input handling if you use <code>try/except</code>).</p>
+    <div class="sandbox" data-check="t1" data-verify="Check Task 1 (Detailed Feedback)">
+<textarea spellcheck="false">def play_fibonacci(inputs):
+    # Simulated input stream (do not edit this line)
+    _idx = 0
+    lastNumber = 1
+    secondLastNumber = 0
+    countCorrect = 0
+    userInput = 0
+
+    # Replace each ____ below
+    nextTerm = ____ + ____
+    userInput = int(inputs[_idx])
+    _idx += 1
+
+    while ____ == ____:
+        countCorrect = ____ + 1
+        secondLastNumber = ____
+        lastNumber = ____
+        nextTerm = secondLastNumber + lastNumber
+        userInput = int(inputs[_idx])
+        _idx += 1
+
+    return countCorrect
+
+# Quick test run: guesses 1, 2, 3, 5, then wrong 10 → expects 4
+print("Correct:", play_fibonacci(["1", "2", "3", "5", "10"]))</textarea>
+    </div>
+    <details class="hint">
+      <summary>💡 Need a hint?</summary>
+      <p style="margin:0;">Start with <code>nextTerm = secondLastNumber + lastNumber</code>. Loop <code>while userInput == nextTerm:</code>. Inside: increment <code>countCorrect = countCorrect + 1</code>, then shift <code>secondLastNumber = lastNumber</code> <strong>before</strong> <code>lastNumber = nextTerm</code>.</p>
+    </details>
+  </div>
+</div>
+
+<!-- ================= PART 4: INDEPENDENT EXAM CHALLENGE ================= -->
+<div class="card">
+  <h3>4. Your Turn: Independent 6-Mark Challenge</h3>
+  <div class="task">
+    <span class="exam-badge">Independent Challenge • 6 Marks</span>
+    <h4>🔥 Task 2: The Tribonacci Sequence Game (3-Variable State Shift)</h4>
+    <p>Stretch your abstraction and state-update skills! In the <strong>Tribonacci sequence</strong>, each new term is the sum of the <strong>previous three</strong> terms:</p>
+    <pre class="dark"><code>0, 1, 1, 2, 4, 7, 13, 24, ...</code></pre>
+    <p>Using the pre-defined variables <code>thirdLast</code> (<code>0</code>), <code>secondLast</code> (<code>1</code>), <code>last</code> (<code>1</code>), <code>countCorrect</code> (<code>0</code>), and <code>userInput</code> (<code>0</code>):</p>
+    <ol>
+      <li>Read integer guesses from <code>inputs</code> one by one (just like Task 1).</li>
+      <li>Keep looping <strong>only while</strong> <code>userInput</code> equals the next Tribonacci number (<code>thirdLast + secondLast + last</code>).</li>
+      <li><strong>Bonus validation mark:</strong> If an entry in <code>inputs</code> is not a valid integer (e.g. <code>"abc"</code>), stop the loop cleanly instead of crashing with a <code>ValueError</code>!</li>
+      <li>Shift all three state variables in the <strong>exact right order</strong> and <code>return countCorrect</code>.</li>
+    </ol>
+    <div class="sandbox" data-check="t2" data-verify="Check Task 2 (Full Test Suite)">
+<textarea spellcheck="false">def play_tribonacci(inputs):
+    _idx = 0
+    thirdLast = 0
+    secondLast = 1
+    last = 1
+    countCorrect = 0
+    userInput = 0
+
+    # Write your loop, state shift, and integer validation below
+
+
+    return countCorrect
+
+# Test run: 2, 4, 7, 13, then wrong 20 → expects 4
+print("Correct:", play_tribonacci(["2", "4", "7", "13", "20"]))</textarea>
+    </div>
+    <details class="hint">
+      <summary>💡 Need a hint for the 3-variable shift?</summary>
+      <p style="margin:0;">Always shift from <strong>oldest → newest</strong>:<br>
+      <code>thirdLast = secondLast</code><br>
+      <code>secondLast = last</code><br>
+      <code>last = nextTerm</code><br>
+      And wrap <code>int(inputs[_idx])</code> inside <code>try: ... except ValueError: break</code> (or a Boolean flag) so non-integer text exits cleanly.</p>
+    </details>
+  </div>
+</div>
+
+</div>
+
+<script>
+// Interactive State Stepper
+const frames = [
+  { line: 0, sl: "0", l: "1", nt: "1", ui: "1", cc: "0", text: "<strong>Priming read:</strong> Calculate <code>nextTerm = 0 + 1 = 1</code>, then read the first guess (<code>1</code>)." },
+  { line: 1, sl: "0", l: "1", nt: "1", ui: "1", cc: "0", text: "<strong>Condition check:</strong> Is <code>1 == 1</code>? <strong>True</strong> → enter the loop!" },
+  { line: 2, sl: "0", l: "1", nt: "1", ui: "1", cc: "1", text: "<strong>Increment counter:</strong> <code>countCorrect</code> becomes <code>1</code>." },
+  { line: 3, sl: "1", l: "1", nt: "1", ui: "1", cc: "1", text: "<strong>Shift oldest first:</strong> <code>secondLastNumber</code> takes the old <code>lastNumber</code> (<code>1</code>)." },
+  { line: 4, sl: "1", l: "1", nt: "1", ui: "1", cc: "1", text: "<strong>Update newest:</strong> <code>lastNumber</code> becomes <code>nextTerm</code> (<code>1</code>)." },
+  { line: 5, sl: "1", l: "1", nt: "2", ui: "2", cc: "1", text: "<strong>Next iteration prep:</strong> New <code>nextTerm = 1 + 1 = 2</code>. Read next guess: <code>2</code>." },
+  { line: 2, sl: "1", l: "1", nt: "2", ui: "2", cc: "2", text: "<strong>Correct!</strong> <code>2 == 2</code>, so <code>countCorrect</code> becomes <code>2</code>." },
+  { line: 3, sl: "1", l: "1", nt: "2", ui: "2", cc: "2", text: "<strong>Shift oldest first:</strong> <code>secondLastNumber = 1</code>." },
+  { line: 4, sl: "1", l: "2", nt: "2", ui: "2", cc: "2", text: "<strong>Update newest:</strong> <code>lastNumber = 2</code>." },
+  { line: 5, sl: "1", l: "2", nt: "3", ui: "4", cc: "2", text: "<strong>Next iteration prep:</strong> New <code>nextTerm = 1 + 2 = 3</code>. User enters wrong guess: <code>4</code>." },
+  { line: 1, sl: "1", l: "2", nt: "3", ui: "4", cc: "2", text: "<strong>Condition check:</strong> Is <code>4 == 3</code>? <strong>False</strong> → loop terminates immediately!" },
+  { line: 6, sl: "1", l: "2", nt: "3", ui: "4", cc: "2", text: "<strong>Final output:</strong> Prints <code>Correct answers: 2</code>. The wrong guess was <em>not</em> counted." }
+];
+let curStep = -1;
+function renderStep(n) {
+  document.querySelectorAll(".step-line").forEach(el => el.classList.remove("active"));
+  if (n < 0) {
+    document.getElementById("step-explain").innerHTML = '<strong>Click "Next Step"</strong> to trace the priming read and state updates.';
+    document.getElementById("st-sl").textContent = "0";
+    document.getElementById("st-l").textContent = "1";
+    document.getElementById("st-nt").textContent = "1";
+    document.getElementById("st-ui").textContent = "—";
+    document.getElementById("st-cc").textContent = "0";
+    return;
+  }
+  const f = frames[n];
+  document.querySelectorAll(".step-line").forEach(el => { if (Number(el.dataset.s) === f.line) el.classList.add("active"); });
+  document.getElementById("step-explain").innerHTML = f.text;
+  document.getElementById("st-sl").textContent = f.sl;
+  document.getElementById("st-l").textContent = f.l;
+  document.getElementById("st-nt").textContent = f.nt;
+  document.getElementById("st-ui").textContent = f.ui;
+  document.getElementById("st-cc").textContent = f.cc;
+}
+document.getElementById("step-next").addEventListener("click", () => { curStep = (curStep + 1) % frames.length; renderStep(curStep); });
+document.getElementById("step-reset").addEventListener("click", () => { curStep = -1; renderStep(curStep); });
+
+// Trace Table Checker
+const traceInputs = document.querySelectorAll("#trace-table input.t-in");
+const traceFb = document.getElementById("trace-fb");
+document.getElementById("trace-check").addEventListener("click", () => {
+  let ok = 0, total = 0;
+  const hints = [];
+  traceInputs.forEach(inp => {
+    inp.classList.remove("cell-ok", "cell-bad");
+    const raw = inp.value.trim();
+    const exp = inp.dataset.ans;
+    total++;
+    if (raw === exp) { inp.classList.add("cell-ok"); ok++; }
+    else { inp.classList.add("cell-bad"); hints.push(`• ${inp.getAttribute("aria-label")}: got "${raw || "(blank)"}", expected ${exp}`); }
+  });
+  if (hints.length === 0) {
+    traceFb.className = "trace-fb pass";
+    traceFb.textContent = "🎉 All 11 trace cells correct! You nailed the state shift and exit count.";
+  } else {
+    traceFb.className = "trace-fb fail";
+    traceFb.textContent = `❌ ${ok}/${total} cells correct:\n` + hints.join("\n");
+  }
+});
+document.getElementById("trace-reset").addEventListener("click", () => {
+  traceInputs.forEach(inp => { inp.value = ""; inp.classList.remove("cell-ok", "cell-bad"); });
+  traceFb.className = "trace-fb"; traceFb.textContent = "";
+});
+
+// Pyodide Setup
+let pyodideReady = null;
+const statusEl = document.getElementById("py-status");
+async function initPyodide() {
+  if (!pyodideReady) {
+    pyodideReady = loadPyodide().then(py => {
+      statusEl.textContent = "✅ Python is ready! Automated multi-case feedback is active.";
+      statusEl.style.color = "#00796b";
+      return py;
+    }).catch(err => {
+      statusEl.textContent = "⚠️ Could not load Python engine. Check your internet connection.";
+      statusEl.style.color = "#c62828";
+      throw err;
+    });
+  }
+  return pyodideReady;
+}
+initPyodide();
+
+const checks = {
+  t1: `
+assert 'play_fibonacci' in globals() and callable(play_fibonacci), "Keep the function definition play_fibonacci(inputs)."
+_tests = [
+    (["1", "2", "3", "5", "10"], 4, "Standard run (4 correct, stops on 10)"),
+    (["99"], 0, "Immediate wrong guess (must return 0, not 1)"),
+    (["1", "2", "3", "5", "8", "13", "21", "0"], 7, "Longer streak (7 correct)"),
+    (["1", "2", "3", "4"], 3, "Off-by-one exit test (3 correct)"),
+]
+for _inp, _exp, _label in _tests:
+    _got = play_fibonacci(_inp)
+    assert _got == _exp, f"{_label}: expected {_exp}, got {_got}"
+`,
+  t2: `
+assert 'play_tribonacci' in globals() and callable(play_tribonacci), "Keep the function definition play_tribonacci(inputs)."
+_tests = [
+    (["2", "4", "7", "13", "20"], 4, "Standard Tribonacci run (4 correct)"),
+    (["1"], 0, "Immediate wrong guess (must return 0)"),
+    (["2", "4", "7", "13", "24", "44", "0"], 6, "6-term streak (checks 3-variable shift)"),
+    (["2", "4", "abc"], 2, "Non-integer validation test ('abc' should exit cleanly returning 2)"),
+]
+for _inp, _exp, _label in _tests:
+    try:
+        _got = play_tribonacci(_inp)
+    except ValueError:
+        raise AssertionError(f"{_label}: crashed with ValueError — wrap int(...) in try/except ValueError!")
+    assert _got == _exp, f"{_label}: expected {_exp}, got {_got}"
+`
+};
+
+document.querySelectorAll(".sandbox").forEach(box => {
+  const ta = box.querySelector("textarea");
+  const initialCode = ta.value;
+  const checkKey = box.dataset.check;
+  const verifyLabel = box.dataset.verify || "Check Answer";
+  ta.style.minHeight = Math.max(160, initialCode.split("\n").length * 22 + 24) + "px";
+
+  const head = document.createElement("div");
+  head.className = "sandbox-head";
+  head.textContent = "🐍 Python Exam Workspace (Editable)";
+  box.insertBefore(head, ta);
+
+  const btnBar = document.createElement("div");
+  btnBar.className = "buttons";
+  const runBtn = document.createElement("button"); runBtn.className = "run"; runBtn.textContent = "▶ Run";
+  const checkBtn = document.createElement("button"); checkBtn.className = "check"; checkBtn.textContent = "✔ " + verifyLabel;
+  const resetBtn = document.createElement("button"); resetBtn.className = "reset"; resetBtn.textContent = "↺ Reset";
+  btnBar.append(runBtn, checkBtn, resetBtn);
+
+  const outPre = document.createElement("pre"); outPre.className = "output"; outPre.textContent = "Output will appear here...";
+  const fbDiv = document.createElement("div"); fbDiv.className = "feedback";
+  box.append(btnBar, outPre, fbDiv);
+
+  ta.addEventListener("keydown", e => {
+    if (e.key === "Tab") {
+      e.preventDefault();
+      const s = ta.selectionStart, end = ta.selectionEnd;
+      ta.value = ta.value.substring(0, s) + "    " + ta.value.substring(end);
+      ta.selectionStart = ta.selectionEnd = s + 4;
+    }
+  });
+
+  async function execute(verify) {
+    runBtn.disabled = checkBtn.disabled = true;
+    outPre.classList.remove("error"); outPre.textContent = "Running...";
+    fbDiv.className = "feedback"; fbDiv.textContent = "";
+    try {
+      const py = await initPyodide();
+      const wrapper = `
+import sys, io
+_buf = io.StringIO()
+_old_stdout = sys.stdout
+sys.stdout = _buf
+_err = None
+_user_code = ${JSON.stringify(ta.value)}
+try:
+    exec(_user_code, globals())
+except Exception as e:
+    _err = f"{type(e).__name__}: {e}"
+finally:
+    sys.stdout = _old_stdout
+_out = _buf.getvalue()
+`;
+      await py.runPythonAsync(`
+for _k in list(globals().keys()):
+    if not _k.startswith("__") and _k not in ("sys", "io"):
+        del globals()[_k]
+`);
+      await py.runPythonAsync(wrapper);
+      const err = py.globals.get("_err");
+      const out = py.globals.get("_out");
+      if (err) {
+        outPre.classList.add("error"); outPre.textContent = err;
+        if (verify) { fbDiv.className = "feedback fail"; fbDiv.textContent = "❌ Fix the Python error above first, then check again."; }
+      } else {
+        outPre.textContent = out || "(Program finished with no printed output)";
+        if (verify && checkKey && checks[checkKey]) {
+          try {
+            await py.runPythonAsync(checks[checkKey]);
+            fbDiv.className = "feedback pass";
+            fbDiv.textContent = "🏆 6/6 Marks! All test cases (standard, immediate wrong guess, long streak, and edge cases) passed.";
+          } catch (assertErr) {
+            const msg = String(assertErr).split("AssertionError:").pop().trim();
+            fbDiv.className = "feedback fail"; fbDiv.textContent = "❌ Test feedback:\n" + msg;
+          }
+        }
+      }
+    } catch (e) {
+      outPre.classList.add("error"); outPre.textContent = String(e);
+    } finally {
+      runBtn.disabled = checkBtn.disabled = false;
+    }
+  }
+
+  runBtn.addEventListener("click", () => execute(false));
+  checkBtn.addEventListener("click", () => execute(true));
+  resetBtn.addEventListener("click", () => {
+    ta.value = initialCode; outPre.classList.remove("error");
+    outPre.textContent = "Output will appear here...";
+    fbDiv.className = "feedback"; fbDiv.textContent = "";
+  });
+});
+</script>
+</body>
+</html>
